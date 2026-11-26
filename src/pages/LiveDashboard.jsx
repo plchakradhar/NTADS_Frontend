@@ -7,7 +7,8 @@ import {
   Play,
   Square,
   Trash2,
-  RefreshCw
+  RefreshCw,
+  Wifi
 } from 'lucide-react'
 import { useTraffic } from '../context/TrafficContext'
 import './LiveDashboard.css'
@@ -15,6 +16,7 @@ import './LiveDashboard.css'
 export default function LiveDashboard() {
   const {
     trafficFeed,
+    connectedDevices,
     stats,
     setModalAnomaly,
     isAutoSimulating,
@@ -74,6 +76,58 @@ export default function LiveDashboard() {
           </div>
         </div>
       </section>
+
+      {/* Connected Hotspot Devices Section */}
+      <div className="actions-bar" style={{ marginBottom: '0.75rem' }}>
+        <div className="stream-status-tag">
+          <Wifi size={18} color="var(--normal-green)" />
+          <span style={{ fontWeight: 700, fontSize: '0.92rem' }}>Connected Pi Hotspot Devices</span>
+          <span className="stream-badge-count">{connectedDevices.length} connected</span>
+        </div>
+      </div>
+
+      <div className="table-container" style={{ marginBottom: '1.5rem' }}>
+        <table className="traffic-table">
+          <thead>
+            <tr>
+              <th>Device IP</th>
+              <th>Hostname</th>
+              <th>MAC Address</th>
+              <th>Status</th>
+              <th>Flows Scanned</th>
+              <th>Volume Scanned</th>
+              <th>Last Seen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {connectedDevices.length === 0 ? (
+              <tr>
+                <td colSpan="7" className="empty-table-cell">
+                  No devices reported yet from Raspberry Pi hotspot (wlan0).
+                </td>
+              </tr>
+            ) : (
+              connectedDevices.map((dev, idx) => (
+                <tr key={dev.mac || dev.ip || idx} className="normal-row">
+                  <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>{dev.ip}</td>
+                  <td>{dev.hostname || 'Unknown Device'}</td>
+                  <td className="mono" style={{ color: 'var(--text-muted)' }}>{dev.mac || '—'}</td>
+                  <td>
+                    <span className="badge badge-normal">
+                      <Wifi size={12} /> {dev.status || 'ACTIVE'}
+                    </span>
+                  </td>
+                  <td className="mono">{(dev.flowCount ?? 0).toLocaleString()}</td>
+                  <td className="mono">{(dev.totalBytes ?? 0).toLocaleString()} B</td>
+                  <td className="mono" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    {dev.lastSeen ? new Date(dev.lastSeen).toLocaleTimeString() : 'Live'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {/* Action / Simulation Bar */}
       <div className="actions-bar">

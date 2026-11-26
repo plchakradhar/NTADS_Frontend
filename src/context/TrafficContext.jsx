@@ -8,6 +8,7 @@ const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'
 export function TrafficProvider({ children }) {
   const [trafficFeed, setTrafficFeed] = useState([])
   const [anomaliesArchive, setAnomaliesArchive] = useState([])
+  const [connectedDevices, setConnectedDevices] = useState([])
   const [stats, setStats] = useState({ totalNormalFlows: 0, totalAnomalyFlows: 0, totalFlows: 0, retentionDays: 7 })
   const [isConnected, setIsConnected] = useState(false)
   const [modalAnomaly, setModalAnomaly] = useState(null)
@@ -36,10 +37,11 @@ export function TrafficProvider({ children }) {
 
   const loadInitialData = async () => {
     try {
-      const [statsRes, anomaliesRes, normalRes] = await Promise.all([
+      const [statsRes, anomaliesRes, normalRes, devicesRes] = await Promise.all([
         fetch(`${BACKEND_URL}/api/traffic/stats`),
         fetch(`${BACKEND_URL}/api/traffic/anomalies`),
-        fetch(`${BACKEND_URL}/api/traffic/recent-normal`)
+        fetch(`${BACKEND_URL}/api/traffic/recent-normal`),
+        fetch(`${BACKEND_URL}/api/devices`)
       ])
 
       if (statsRes.ok) {
@@ -53,6 +55,10 @@ export function TrafficProvider({ children }) {
       if (normalRes.ok) {
         const norm = await normalRes.json()
         setTrafficFeed(norm)
+      }
+      if (devicesRes.ok) {
+        const dev = await devicesRes.json()
+        setConnectedDevices(dev.devices || [])
       }
     } catch (err) {
       console.warn('Initial data load notice:', err.message)
@@ -95,6 +101,14 @@ export function TrafficProvider({ children }) {
             setModalAnomaly(anomalyFlow)
             setAnomaliesArchive((prev) => [anomalyFlow, ...prev])
             playAnomalyBeep()
+          }
+        })
+
+        // Subscribe to connected hotspot devices updates
+        stompClient.subscribe('/topic/devices', (message) => {
+          if (message.body) {
+            const data = JSON.parse(message.body)
+            setConnectedDevices(data.devices || [])
           }
         })
       },
@@ -168,6 +182,7 @@ export function TrafficProvider({ children }) {
       value={{
         trafficFeed,
         anomaliesArchive,
+        connectedDevices,
         stats,
         isConnected,
         modalAnomaly,
